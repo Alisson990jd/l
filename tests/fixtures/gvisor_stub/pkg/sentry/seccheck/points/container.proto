@@ -1,0 +1,9 @@
+// STUB DE TESTE — ver common.proto.
+syntax = "proto3";
+package gvisor.container;
+import "pkg/sentry/seccheck/points/common.proto";
+
+message Start {
+  gvisor.common.ContextData context_data = 1;
+  string id = 2; string cwd = 3; repeated string args = 4; repeated string env = 5; bool terminal = 6;
+}

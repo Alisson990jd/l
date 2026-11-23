@@ -1,0 +1,88 @@
+{
+  "trace_session": {
+    "name": "Default",
+    "points": [
+      {
+        "name": "container/start",
+        "context_fields": [
+          "time",
+          "container_id"
+        ]
+      },
+      {
+        "name": "sentry/clone",
+        "context_fields": [
+          "time",
+          "thread_id",
+          "thread_group_id",
+          "thread_start_time",
+          "container_id",
+          "process_name"
+        ]
+      },
+      {
+        "name": "sentry/execve",
+        "optional_fields": [
+          "binary_sha256"
+        ],
+        "context_fields": [
+          "time",
+          "thread_id",
+          "thread_group_id",
+          "thread_start_time",
+          "container_id",
+          "credentials",
+          "cwd",
+          "process_name"
+        ]
+      },
+      {
+        "name": "syscall/execve/exit",
+        "optional_fields": [
+          "fd_path"
+        ],
+        "context_fields": [
+          "time",
+          "thread_id",
+          "thread_group_id",
+          "container_id",
+          "cwd",
+          "process_name"
+        ]
+      },
+      {
+        "name": "syscall/socket/exit",
+        "context_fields": [
+          "time",
+          "thread_id",
+          "thread_group_id",
+          "container_id",
+          "process_name"
+        ]
+      },
+      {
+        "name": "syscall/connect/exit",
+        "optional_fields": [
+          "fd_path"
+        ],
+        "context_fields": [
+          "time",
+          "thread_id",
+          "thread_group_id",
+          "container_id",
+          "process_name"
+        ]
+      }
+    ],
+    "sinks": [
+      {
+        "name": "remote",
+        "config": {
+          "endpoint": "/run/pearllab/gvisor.sock",
+          "retries": 3
+        },
+        "ignore_setup_error": false
+      }
+    ]
+  }
+}

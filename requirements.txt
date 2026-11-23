@@ -1,0 +1,3 @@
+protobuf>=5.26
+grpcio-tools>=1.62
+pytest>=8

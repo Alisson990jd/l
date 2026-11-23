@@ -1,0 +1,16 @@
+// STUB DE TESTE — ver common.proto.
+syntax = "proto3";
+package gvisor.sentry;
+import "pkg/sentry/seccheck/points/common.proto";
+
+message CloneInfo {
+  gvisor.common.ContextData context_data = 1;
+  int32 created_thread_id = 2; int32 created_thread_group_id = 3; int64 created_thread_start_time_ns = 4;
+}
+message ExecveInfo {
+  gvisor.common.ContextData context_data = 1;
+  string binary_path = 2; repeated string argv = 3; repeated string env = 4;
+  uint32 binary_mode = 5; uint32 binary_uid = 6; uint32 binary_gid = 7; bytes binary_sha256 = 8;
+}
+message ExitNotifyParentInfo { gvisor.common.ContextData context_data = 1; int32 exit_status = 2; }
+message TaskExit { gvisor.common.ContextData context_data = 1; int32 exit_status = 2; }

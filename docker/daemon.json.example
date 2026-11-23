@@ -1,0 +1,14 @@
+{
+  "runtimes": {
+    "runsc-pearllab": {
+      "path": "/usr/local/bin/runsc",
+      "runtimeArgs": [
+        "--pod-init-config=/etc/pearllab/pod_init.json",
+        "--debug",
+        "--debug-log=/var/log/runsc-pearllab/",
+        "--strace",
+        "--nvproxy=true"
+      ]
+    }
+  }
+}

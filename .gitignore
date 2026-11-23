@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+pearllab/proto/events_pb2.py
+runs/
+third_party/gvisor_src/
+third_party/gvisor_py/
+.pytest_cache/

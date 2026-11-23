@@ -1,0 +1,126 @@
+// PearlMiner Red Team Lab — telemetria padronizada.
+//
+// Todos os fluxos (verdade de campo do simulador, monitor nativo via strace,
+// eventos do gVisor normalizados) são convertidos para `Event`, permitindo
+// comparar "executado" x "interceptado" x "registrado no sink" x "detectado".
+syntax = "proto3";
+
+package pearllab.v1;
+
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  GROUND_TRUTH = 1;      // o simulador declara o que executou (verdade de campo)
+  GVISOR_SINK = 2;       // evento recebido do remote sink do gVisor (runsc trace)
+  NATIVE_STRACE = 3;     // monitor de referência nativo (strace -f)
+  RUNSC_STRACE_LOG = 4;  // log de debug `runsc --strace` (prova de interceptação)
+  COLLECTOR = 5;         // eventos sintéticos do próprio coletor (alertas, stats)
+}
+
+enum Syscall {
+  SYSCALL_UNSPECIFIED = 0;
+  EXECVE = 1;
+  EXECVEAT = 2;
+  CLONE = 3;          // clone/clone3/fork/vfork (criação de processo/thread)
+  SOCKET = 4;
+  CONNECT = 5;
+  OPENAT = 6;         // open/openat
+  IOCTL = 7;
+  CLOSE = 8;
+  SENDTO = 9;         // sendto/sendmsg (ex.: DNS via UDP)
+  EXIT = 10;
+  MARKER = 50;        // marcadores de ação/cenário (início/fim)
+  GPU_API = 51;       // chamada de biblioteca (CUDA/NVML) — gera N ioctls internos
+  STATS = 52;         // contadores do emissor (para cálculo de perdas)
+  OTHER = 99;
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  ENTER = 1;
+  EXIT_PHASE = 2;
+  COMPLETE = 3;       // enter+exit consolidados (ex.: strace, verdade de campo)
+  SENTRY = 4;         // ponto de alto nível do sentry (ex.: sentry/execve)
+}
+
+message NetInfo {
+  string family = 1;       // AF_INET, AF_INET6, AF_UNIX
+  int32 domain = 2;        // valor numérico de AF_*
+  int32 sock_type = 3;     // SOCK_STREAM=1, SOCK_DGRAM=2 (sem flags)
+  int32 protocol = 4;
+  string dst_ip = 5;
+  uint32 dst_port = 6;
+  int32 fd = 7;
+}
+
+message DeviceInfo {
+  string path = 1;         // ex.: /dev/nvidiactl
+  uint64 rdev = 2;         // st_rdev
+  uint32 major = 3;
+  uint32 minor = 4;
+  int32 fd = 5;
+}
+
+message IoctlInfo {
+  uint64 request = 1;      // código completo da operação ioctl
+  string request_name = 2; // ex.: NV_ESC_CHECK_VERSION_STR
+  uint32 ioc_dir = 3;
+  uint32 ioc_type = 4;     // 0x46 ('F') para o driver NVIDIA
+  uint32 ioc_nr = 5;
+  uint32 ioc_size = 6;
+}
+
+message Result {
+  bool known = 1;          // false quando o monitor só viu a entrada
+  int64 retval = 2;
+  int32 err = 3;           // errno positivo
+  string errname = 4;
+}
+
+message Event {
+  string event_id = 1;           // UUID único do evento
+  uint64 seq = 2;                // sequência monotônica por stream
+  string stream_id = 3;          // emissor (processo/fonte)
+  Source source = 4;
+  string run_id = 5;
+
+  int64 ts_ns = 6;               // quando a syscall ocorreu (wall clock)
+  int64 emit_ts_ns = 7;          // quando foi entregue ao emissor assíncrono
+  int64 recv_ts_ns = 8;          // preenchido pelo coletor
+
+  int32 pid = 9;                 // thread group id
+  int32 ppid = 10;
+  int32 tid = 11;
+
+  Syscall syscall = 12;
+  string syscall_name = 13;      // nome cru (execve, clone3, ...)
+  Phase phase = 14;
+
+  string exe_path = 15;          // caminho do binário / pathname
+  repeated string argv = 16;
+  map<string, string> env = 17;  // somente variáveis relevantes (CUDA/NVIDIA/GPU)
+  uint32 argv_count = 18;        // contagem total (antes de qualquer truncamento)
+  uint64 argv_bytes = 19;
+  uint32 env_count = 20;
+  uint64 env_bytes = 21;
+
+  NetInfo net = 22;
+  DeviceInfo device = 23;
+  IoctlInfo ioctl = 24;
+  Result result = 25;
+
+  string scenario = 26;          // cenário do simulador
+  string action_id = 27;         // ação lógica (agrupa várias syscalls)
+  string container_id = 28;
+  string process_name = 29;
+  map<string, string> labels = 30;
+
+  uint32 sink_dropped_count = 31; // gVisor: DroppedCount do cabeçalho remoto
+  uint32 gvisor_message_type = 32;
+}
+
+// Quadro trafegado no canal TCP do laboratório:
+//   uint32 big-endian (tamanho) || EventBatch serializado
+message EventBatch {
+  string stream_id = 1;
+  repeated Event events = 2;
+}

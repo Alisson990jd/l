@@ -1,0 +1,16 @@
+# Imagem do PearlMiner Simulator + pool falso (ambos rodam DENTRO do sandbox gVisor).
+# Não contém nenhum minerador real: stubs são cópias de /bin/true.
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends coreutils procps && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/pearllab
+COPY requirements.txt .
+RUN pip install --no-cache-dir protobuf grpcio-tools
+COPY proto ./proto
+COPY pearllab ./pearllab
+COPY config ./config
+RUN python -m grpc_tools.protoc -Iproto --python_out=pearllab/proto proto/events.proto
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENV PYTHONPATH=/opt/pearllab PYTHONUNBUFFERED=1
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["--scenarios", "all"]

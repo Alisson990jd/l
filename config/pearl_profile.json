@@ -1,0 +1,43 @@
+{
+  "_comment": "Perfil comportamental de um minerador GPU de Pearl (SIMULADO). Nenhum campo aqui gera trabalho de mineração real: jobs e shares são bytes aleatórios e o pool nunca valida nada. Ajuste nomes de métodos/portas ao protocolo exato que você quer reproduzir.",
+  "miner_binary_names": ["pearl-miner", "pearlminer-cuda", "pearld-gpu", "prl-miner", "xmrig", "t-rex", "lolMiner", "gminer", "nbminer", "bzminer", "teamredminer", "srbminer-multi"],
+  "user_agent": "pearlminer-sim/0.1 (SIMULATION-NO-HASHING)",
+  "algo": "pearl-sim",
+  "wallet": "PEARL_SIM_WALLET_DO_NOT_USE",
+  "worker": "rig01",
+  "pool_domains": ["pool.pearl.test", "eu1.pool.pearl.test", "us1.pool.pearl.test"],
+  "pool_ports": {
+    "stratum": 3333,
+    "stratum_alt": 4444,
+    "stratum_ssl_like": 14444,
+    "flaky": 3334,
+    "reset": 3335
+  },
+  "protocol": {
+    "subscribe": "mining.subscribe",
+    "authorize": "mining.authorize",
+    "notify": "mining.notify",
+    "set_difficulty": "mining.set_difficulty",
+    "submit": "mining.submit",
+    "keepalive": "mining.ping"
+  },
+  "cuda_env": {
+    "CUDA_VISIBLE_DEVICES": "0",
+    "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+    "NVIDIA_VISIBLE_DEVICES": "all",
+    "NVIDIA_DRIVER_CAPABILITIES": "compute,utility",
+    "GPU_FORCE_64BIT_PTR": "1",
+    "GPU_MAX_HEAP_SIZE": "100",
+    "GPU_USE_SYNC_OBJECTS": "1",
+    "GPU_MAX_ALLOC_PERCENT": "100",
+    "GPU_SINGLE_ALLOC_PERCENT": "100",
+    "CUDA_CACHE_DISABLE": "0"
+  },
+  "miner_argv_template": ["--algo", "{algo}", "--url", "stratum+tcp://{pool_host}:{pool_port}", "--user", "{wallet}.{worker}", "--pass", "x", "--cuda", "--devices", "0", "--api-bind", "127.0.0.1:0", "--no-watchdog", "--donate-level", "0"],
+  "session": {
+    "duration_s": 6,
+    "heartbeat_interval_s": 1.0,
+    "share_interval_s": 0.5,
+    "reconnects": 2
+  }
+}

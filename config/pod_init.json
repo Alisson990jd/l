@@ -1,0 +1,43 @@
+{
+  "trace_session": {
+    "name": "Default",
+    "points": [
+      {"name": "container/start", "context_fields": ["time", "container_id"]},
+      {"name": "sentry/clone", "context_fields": ["time", "thread_id", "thread_group_id", "thread_start_time", "container_id", "process_name"]},
+      {"name": "sentry/execve", "optional_fields": ["binary_sha256"], "context_fields": ["time", "thread_id", "thread_group_id", "thread_start_time", "container_id", "credentials", "cwd", "process_name"]},
+      {"name": "sentry/exit_notify_parent", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]},
+      {"name": "sentry/task_exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]},
+
+      {"name": "syscall/execve/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "cwd", "process_name"]},
+      {"name": "syscall/execve/exit", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "cwd", "process_name"]},
+      {"name": "syscall/execveat/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "cwd", "process_name"]},
+      {"name": "syscall/execveat/exit", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "cwd", "process_name"]},
+
+      {"name": "syscall/socket/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/connect/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/connect/exit", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+
+      {"name": "syscall/open/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/openat/exit", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/close/enter", "optional_fields": ["fd_path"], "context_fields": ["time", "thread_id", "thread_group_id"]},
+
+      {"name": "syscall/clone/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]},
+      {"name": "syscall/fork/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]},
+      {"name": "syscall/vfork/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]},
+
+      {"name": "syscall/sysno/16/enter", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/sysno/16/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/sysno/44/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/sysno/46/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/sysno/9/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id", "process_name"]},
+      {"name": "syscall/sysno/435/exit", "context_fields": ["time", "thread_id", "thread_group_id", "container_id"]}
+    ],
+    "sinks": [
+      {
+        "name": "remote",
+        "config": {"endpoint": "/run/pearllab/gvisor.sock", "retries": 3},
+        "ignore_setup_error": false
+      }
+    ]
+  }
+}

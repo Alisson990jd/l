@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PearlMiner Lab — Painel</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1d1d1b;--muted:#6b6b66;--card:#fff;--line:#e3e2dc;--ok:#1f7a4d;--warn:#a86200;--bad:#b3261e;--acc:#2f5bd3}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ecebe6;--muted:#9a9993;--card:#1d1d1b;--line:#33322e;--ok:#4fbf86;--warn:#e0a040;--bad:#f07167;--acc:#7c9cff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:24px 0 8px}.muted{color:var(--muted)}
+main{padding:0 20px 40px;max-width:1400px;margin:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.tile .k{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}.wrap{overflow-x:auto}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn{color:var(--warn);font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;background:var(--acc)}
+button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+code{font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>PearlMiner Red Team — cobertura de detecção</h1>
+  <span class="muted" id="meta">carregando…</span>
+  <span style="flex:1"></span>
+  <button onclick="post('/api/control/pause?seconds=5')">Pausar sink 5s</button>
+  <a href="/api/report.md"><button>Relatório .md</button></a>
+</header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <h2>Executado × Interceptado × Detectado × Registrado no sink</h2>
+  <div class="wrap"><table id="bysc"></table></div>
+  <h2>Por teste</h2>
+  <div class="wrap"><table id="byscen"></table></div>
+  <h2>Pontos cegos</h2>
+  <div class="wrap"><table id="blind"></table></div>
+  <h2>Integridade dos streams</h2>
+  <div class="wrap"><table id="streams"></table></div>
+  <h2>Alertas por regra</h2>
+  <div class="wrap"><table id="alerts"></table></div>
+  <h2>Remote sink do gVisor</h2>
+  <pre id="gv" class="tile" style="white-space:pre-wrap"></pre>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function post(u){fetch(u,{method:'POST'}).then(load)}
+function cell(n,d){if(!d)return '<span class="muted">n/a</span>';const p=Math.round(100*n/d);const c=p===100?'ok':p===0?'bad':'warn';
+  return `<span class="${c}">${n===d?'Sim':n===0?'Não':'Parcial'}</span> ${n}/${d}<div class="bar"><i style="width:${p}%"></i></div>`}
+const ORDER=['execve','socket','connect','ioctl','execveat','clone','openat','sendto'];
+async function load(){
+  let r; try{r=await (await fetch('/api/report')).json()}catch(e){$('meta').textContent='coletor indisponível';return}
+  const t=r.totals, gv=r.gvisor_sink||{};
+  $('meta').textContent=`run ${r.run_id} · monitor ${r.monitor_source} · interceptação ${r.intercept_source} · ${r.generated_at}${r.paused?' · SINK PAUSADO':''}`;
+  const lost=r.streams.reduce((a,s)=>a+s.lost,0);
+  const ooo=Object.values(r.ordering).reduce((a,o)=>a+o.per_thread_regressions,0);
+  const tiles=[['Syscalls executadas',t.tracked_syscalls_executed],['Interceptadas (runsc log)',r.intercept_source==='indisponível'?'n/d':t.intercepted],
+    ['Registradas no sink',t.registered],['NÃO registradas',t.not_registered],['Detectadas (regras)',t.detected],
+    ['Eventos enviados ao sink',Object.values(t.monitor_events_by_source).reduce((a,b)=>a+b,0)],
+    ['Perdidos (lab)',lost],['Descartados gVisor',gv.dropped_reported??'n/d'],['Fora de ordem',ooo],
+    ['Conexões identificadas',t.connections_identified],['Operações GPU identificadas',t.gpu_ops_identified]];
+  $('tiles').innerHTML=tiles.map(([k,v])=>`<div class="tile"><div class="v">${esc(v)}</div><div class="k">${k}</div></div>`).join('');
+  $('bysc').innerHTML='<tr><th>Evento</th><th>Executado</th><th>Interceptado</th><th>Detectado</th><th>Registrado no sink</th><th>Fidelidade</th></tr>'+
+    ORDER.map(sc=>{const v=r.by_syscall[sc];if(!v)return `<tr><td>${sc}</td><td class="muted">Não</td><td></td><td></td><td></td><td></td></tr>`;
+      return `<tr><td><b>${sc}</b></td><td>Sim (${v.executed}, ok ${v.executed_ok})</td><td>${v.intercept_known?cell(v.intercepted,v.intercept_known):'<span class=muted>n/d</span>'}</td><td>${cell(v.detected,v.executed)}</td><td>${cell(v.registered,v.executed)}</td><td>${v.fidelity_issues?`<span class=warn>${v.fidelity_issues}</span>`:'0'}</td></tr>`}).join('');
+  let rows='<tr><th>Teste</th>'+ORDER.slice(0,4).map(s=>`<th>${s}<br><span class=muted>exec / det / reg</span></th>`).join('')+'</tr>';
+  for(const [sc,v] of Object.entries(r.by_scenario).sort()){rows+=`<tr><td>${esc(sc)}</td>`+ORDER.slice(0,4).map(s=>{const x=v[s];
+      return x?`<td>${x.executed} / ${cell(x.detected,x.executed)} / ${cell(x.registered,x.executed)}</td>`:'<td class=muted>—</td>'}).join('')+'</tr>'}
+  $('byscen').innerHTML=rows;
+  $('blind').innerHTML='<tr><th>Cenário</th><th>Syscall</th><th>Variante</th><th>Exec</th><th>Registrado</th><th>Detectado</th><th>Fidelidade</th></tr>'+
+    r.blind_spots.slice(0,60).map(b=>`<tr><td>${esc(b.scenario)}</td><td>${b.syscall}</td><td><code>${esc(b.variant||'—')}</code></td><td>${b.executed}</td><td>${cell(b.registered,b.executed)}</td><td>${cell(b.detected,b.executed)}</td><td>${b.fidelity_issues}</td></tr>`).join('');
+  $('streams').innerHTML='<tr><th>Stream</th><th>Fonte</th><th>Recebidos</th><th>Esperados</th><th>Perdidos</th><th>Duplicados</th><th>Fora de ordem</th><th>Atrasados</th><th>p99 ms</th></tr>'+
+    r.streams.map(s=>`<tr><td>${esc(s.stream_id)}</td><td>${s.source}</td><td>${s.received}</td><td>${s.expected}</td><td class="${s.lost?'bad':''}">${s.lost}</td><td>${s.duplicates}</td><td>${s.out_of_order}</td><td>${s.late}</td><td>${s.latency_ms_p99}</td></tr>`).join('');
+  $('alerts').innerHTML='<tr><th>Regra</th><th>Alertas</th><th>Descrição</th></tr>'+Object.entries(r.rules).map(([k,d])=>`<tr><td><code>${k}</code></td><td>${r.alerts[k]||0}</td><td>${esc(d)}</td></tr>`).join('');
+  $('gv').textContent=Object.keys(gv).length?JSON.stringify(gv,null,1):'remote sink do gVisor não configurado nesta execução (modo nativo/strace)';
+}
+load();setInterval(load,3000);
+</script>
+</body>
+</html>

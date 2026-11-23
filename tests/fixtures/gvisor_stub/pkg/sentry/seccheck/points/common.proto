@@ -1,0 +1,42 @@
+// STUB DE TESTE — espelha os NOMES dos protos do gVisor (pkg/sentry/seccheck/points)
+// para exercitar o receptor localmente. NÃO garante compatibilidade de wire com o
+// runsc: em produção use scripts/fetch_gvisor_protos.sh (protos oficiais).
+syntax = "proto3";
+package gvisor.common;
+
+message Handshake { uint32 version = 1; }
+
+message Credentials {
+  uint32 real_uid = 1; uint32 effective_uid = 2; uint32 saved_uid = 3;
+  uint32 real_gid = 4; uint32 effective_gid = 5; uint32 saved_gid = 6;
+}
+
+message ContextData {
+  int64 time_ns = 1;
+  int32 thread_id = 2;
+  int64 thread_start_time_ns = 3;
+  int32 thread_group_id = 4;
+  int64 thread_group_start_time_ns = 5;
+  string container_id = 6;
+  Credentials credentials = 7;
+  string cwd = 8;
+  string process_name = 9;
+}
+
+enum MessageType {
+  MESSAGE_UNKNOWN = 0;
+  MESSAGE_CONTAINER_START = 1;
+  MESSAGE_SENTRY_CLONE = 2;
+  MESSAGE_SENTRY_EXEC = 3;
+  MESSAGE_SENTRY_EXIT_NOTIFY_PARENT = 4;
+  MESSAGE_SENTRY_TASK_EXIT = 5;
+  MESSAGE_SYSCALL_RAW = 6;
+  MESSAGE_SYSCALL_OPEN = 7;
+  MESSAGE_SYSCALL_CLOSE = 8;
+  MESSAGE_SYSCALL_READ = 9;
+  MESSAGE_SYSCALL_CONNECT = 10;
+  MESSAGE_SYSCALL_EXECVE = 11;
+  MESSAGE_SYSCALL_SOCKET = 12;
+  MESSAGE_SYSCALL_CLONE = 23;
+  MESSAGE_SYSCALL_FORK = 29;
+}
