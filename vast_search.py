@@ -33,7 +33,7 @@ def search(args, key):
     req = urllib.request.Request(
         URL,
         data=json.dumps(q).encode(),
-        method="PUT",
+        method="POST",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=60) as r:
